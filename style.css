@@ -108,7 +108,7 @@ code { background: var(--chip); padding: 1px 6px; border-radius: 6px; font-size:
 .fold .week-total { margin-left: auto; }
 .fold-body { padding: 2px 20px 18px; }
 .week-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; }
-.timers { margin-top: 18px; }
+.timers { margin: 0 0 20px; }
 .summary-label { color: var(--muted); font-weight: 600; font-size: .95rem; }
 .run-note.live { color: var(--accent); }
 .run-note.live::before {

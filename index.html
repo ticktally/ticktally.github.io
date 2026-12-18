@@ -47,6 +47,16 @@
       </section>
     </div>
 
+    <div id="staleBanner" class="banner" hidden>
+      These timers started on <strong id="staleDay"></strong>. When you're done, press
+      <button id="staleNewDay" class="link-btn">New day</button> to save them to history and start fresh.
+    </div>
+
+    <section class="timers" aria-label="Task timers">
+      <div id="tasks" class="tasks"></div>
+      <p class="hint">Tip: click any time to type an exact value, like <code>1:30:00</code>, <code>90</code> (minutes) or <code>1h 15m</code>. Pay updates instantly.</p>
+    </section>
+
     <details class="panel fold" id="weekFold">
       <summary>
         <span class="fold-title"><span id="weekLabel">This week</span></span>
@@ -93,16 +103,6 @@
       </div>
       </div>
     </details>
-
-    <div id="staleBanner" class="banner" hidden>
-      These timers started on <strong id="staleDay"></strong>. When you're done, press
-      <button id="staleNewDay" class="link-btn">New day</button> to save them to history and start fresh.
-    </div>
-
-    <section class="timers" aria-label="Task timers">
-      <div id="tasks" class="tasks"></div>
-      <p class="hint">Tip: click any time to type an exact value, like <code>1:30:00</code>, <code>90</code> (minutes) or <code>1h 15m</code>. Pay updates instantly.</p>
-    </section>
 
     <section class="panel why" aria-labelledby="whyTitle">
       <h2 id="whyTitle">Why TickTally?</h2>
