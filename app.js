@@ -208,8 +208,9 @@
       max = Math.max(max, tot.earn); wMs += tot.ms; wEarn += tot.earn;
     }
     var end = new Date(start); end.setDate(start.getDate() + 6);
-    $('weekLabel').textContent = weekOffset === 0 ? 'This week' : weekOffset === -1 ? 'Last week' :
-      start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' – ' + end.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    var range = start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' – ' + end.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    $('weekLabel').textContent = weekOffset === 0 ? 'This week' : weekOffset === -1 ? 'Last week' : 'Week of ' + range;
+    $('weekRange').textContent = range;
     $('weekNext').disabled = weekOffset >= 0;
     $('weekTotal').innerHTML = '<strong>' + money(wEarn) + '</strong> · ' + fmtShort(wMs);
     $('weekRows').innerHTML = days.map(function (x) {
@@ -378,6 +379,15 @@
   }
 
   function renderAll() { renderSettings(); renderTasks(); renderWeek(); }
+
+  // ---------- collapsible sections: closed by default, remember the user's choice ----------
+  ['weekFold', 'settingsFold'].forEach(function (id) {
+    var el = $(id), k = 'cashclock.fold.' + id;
+    try { if (localStorage.getItem(k) === 'open') el.open = true; } catch (e) {}
+    el.addEventListener('toggle', function () {
+      try { localStorage.setItem(k, el.open ? 'open' : 'closed'); } catch (e) {}
+    });
+  });
 
   // ---------- go ----------
   checkRollover();

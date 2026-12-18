@@ -24,43 +24,50 @@
   </header>
 
   <main class="wrap">
-    <section class="summary" aria-label="Today's totals">
-      <div class="summary-label"><span id="todayLabel">Today</span> · <span id="runningNote" class="run-note">All paused</span></div>
-      <div id="todayEarn" class="summary-earn">$0.00</div>
-      <div class="summary-meta"><span id="todayTime">00:00:00</span> <span id="todayAvg" class="muted"></span></div>
-      <div class="toolbar">
-        <button id="exportCsv" class="btn">Export CSV</button>
-        <button id="newDay" class="btn">New day</button>
-      </div>
-    </section>
+    <div class="hero">
+      <section class="summary" aria-label="Today's totals">
+        <div class="summary-label"><span id="todayLabel">Today</span> · <span id="runningNote" class="run-note">All paused</span></div>
+        <div id="todayEarn" class="summary-earn">$0.00</div>
+        <div class="summary-meta"><span id="todayTime">00:00:00</span> <span id="todayAvg" class="muted"></span></div>
+        <div class="toolbar">
+          <button id="exportCsv" class="btn">Export CSV</button>
+          <button id="newDay" class="btn">New day</button>
+        </div>
+      </section>
 
-    <div id="staleBanner" class="banner" hidden>
-      These timers started on <strong id="staleDay"></strong>. When you're done, press
-      <button id="staleNewDay" class="link-btn">New day</button> to save them to history and start fresh.
+      <section class="how" aria-labelledby="howTitle">
+        <h2 id="howTitle">How it works</h2>
+        <ol class="steps">
+          <li><strong>Add a task.</strong> Name it and set your hourly rate.</li>
+          <li><strong>Press Start.</strong> Your earnings tick up every second. Run as many timers as you like.</li>
+          <li><strong>Fix the time anytime.</strong> Use <b>&minus;/+ 1, 5, 15m</b>, or click the time and type it, e.g. <code>1:30</code>. Pay updates instantly.</li>
+          <li><strong>Press New day</strong> when you're done to save the day to your weekly history.</li>
+        </ol>
+        <p class="how-note">&#128274; No account. Everything stays in your browser, even if you close the tab.</p>
+      </section>
     </div>
 
-    <section aria-label="Task timers">
-      <div id="tasks" class="tasks"></div>
-      <p class="hint">Tip: click any time to type an exact value, like <code>1:30:00</code>, <code>90</code> (minutes) or <code>1h 15m</code>. Pay updates instantly.</p>
-    </section>
-
-    <section class="panel week" aria-labelledby="weekLabel">
-      <div class="panel-head">
-        <button id="weekPrev" class="icon-btn" aria-label="Previous week">&#8249;</button>
-        <h2 id="weekLabel">This week</h2>
-        <button id="weekNext" class="icon-btn" aria-label="Next week">&#8250;</button>
+    <details class="panel fold" id="weekFold">
+      <summary>
+        <span class="fold-title"><span id="weekLabel">This week</span></span>
         <span id="weekTotal" class="week-total"></span>
+      </summary>
+      <div class="fold-body">
+        <div class="week-nav">
+          <button id="weekPrev" class="icon-btn" aria-label="Previous week">&#8249;</button>
+          <span id="weekRange" class="muted"></span>
+          <button id="weekNext" class="icon-btn" aria-label="Next week">&#8250;</button>
+        </div>
+        <div id="weekRows" class="wrows"></div>
       </div>
-      <div id="weekRows" class="wrows"></div>
-    </section>
+    </details>
 
-    <aside class="support" id="support">
-      <span class="support-icon" aria-hidden="true">&#9749;</span>
-      <p><strong>Enjoying TickTally?</strong> It's free and always will be. If it's helped you, you can say thanks by signing up through one of <a href="#work">my referral links</a><span id="tipPart"> or <a id="tipLink" href="#" target="_blank" rel="noopener">buying me a coffee</a></span>.</p>
-    </aside>
-
-    <section class="panel settings" aria-label="Settings and data">
-      <h2>Settings &amp; your data</h2>
+    <details class="panel fold" id="settingsFold">
+      <summary>
+        <span class="fold-title">Settings &amp; download your data</span>
+        <span class="muted small fold-hint">Currency, backup, export</span>
+      </summary>
+      <div class="fold-body">
       <div class="settings-grid">
         <label>Currency
           <select id="currency">
@@ -84,7 +91,23 @@
         <label class="btn file-btn">Restore backup<input type="file" id="restoreFile" accept="application/json,.json"></label>
         <button id="wipe" class="btn danger">Delete all data</button>
       </div>
+      </div>
+    </details>
+
+    <div id="staleBanner" class="banner" hidden>
+      These timers started on <strong id="staleDay"></strong>. When you're done, press
+      <button id="staleNewDay" class="link-btn">New day</button> to save them to history and start fresh.
+    </div>
+
+    <section class="timers" aria-label="Task timers">
+      <div id="tasks" class="tasks"></div>
+      <p class="hint">Tip: click any time to type an exact value, like <code>1:30:00</code>, <code>90</code> (minutes) or <code>1h 15m</code>. Pay updates instantly.</p>
     </section>
+
+    <aside class="support" id="support">
+      <span class="support-icon" aria-hidden="true">&#9749;</span>
+      <p><strong>Enjoying TickTally?</strong> It's free and always will be. If it's helped you, you can say thanks by signing up through one of <a href="#work">my referral links</a><span id="tipPart"> or <a id="tipLink" href="#" target="_blank" rel="noopener">buying me a coffee</a></span>.</p>
+    </aside>
 
     <section id="work" class="panel work">
       <h2>Find AI trainer work</h2>
@@ -95,7 +118,7 @@
     </section>
 
     <section class="panel prose">
-      <h2>How it works</h2>
+      <h2>More about TickTally</h2>
       <p>Add a timer for each task you're paid for and give it a name and an hourly rate. Press <strong>Start</strong> and the cash clock counts up your earnings every second. You can run several timers at once, or switch on "one timer at a time" so starting one pauses the others.</p>
       <p>Forgot to start the clock? Use the <strong>+1m / +5m / +15m</strong> buttons, or click the time and type the right value. Left it running over lunch? Take time off with <strong>&minus;1m / &minus;5m / &minus;15m</strong>. The earnings follow automatically. This works before, during and after a session.</p>
       <p>Timers keep counting even if you reload the page or close the tab, because the start time is saved, not a running counter. At the end of the day press <strong>New day</strong> to save your totals to the weekly history, or just come back tomorrow and it happens on its own.</p>
