@@ -19,7 +19,7 @@ window.SITE_CONFIG = {
 
   // Your Ko-fi (or Buy Me a Coffee) page, e.g. "https://ko-fi.com/ticktally".
   // Leave "" and the "buy me a coffee" part of the thank-you card is hidden.
-  tipUrl: "",
+  tipUrl: "https://ko-fi.com/ticktally",
 
   // Defaults for brand-new visitors (they can change both on the page).
   defaultRate: 20,
