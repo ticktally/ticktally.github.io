@@ -23,6 +23,10 @@
     var h = Math.floor(m / 60);
     return h ? h + 'h ' + pad(m % 60) + 'm' : m + 'm';
   }
+  function fmtPer(ms) {
+    var s = Math.round(ms / SEC), m = Math.floor(s / 60);
+    return m >= 60 ? fmtShort(ms) : m ? m + 'm ' + pad(s % 60) + 's' : s + 's';
+  }
   function money(v) {
     var cents = Math.floor(v * 100 + 1e-7) / 100;
     return cur() + cents.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -50,7 +54,10 @@
 
   // ---------- state ----------
   function newTask(name, rate) {
-    return { id: uid(), name: name, rate: rate != null ? rate : (C.defaultRate || 20), baseMs: 0, startedAt: null };
+    return {
+      id: uid(), name: name, rate: rate != null ? rate : (C.defaultRate || 20), baseMs: 0, startedAt: null,
+      mode: 'hourly', perTask: C.defaultPerTask || 2, count: 0
+    };
   }
   function defaultState() {
     return {
@@ -66,6 +73,9 @@
     s.tasks.forEach(function (t) {
       t.id = t.id || uid(); t.baseMs = +t.baseMs || 0; t.rate = +t.rate || 0;
       t.startedAt = t.startedAt ? +t.startedAt : null; t.name = String(t.name || '');
+      t.mode = t.mode === 'task' ? 'task' : 'hourly';
+      t.perTask = t.perTask != null ? +t.perTask || 0 : (C.defaultPerTask || 2);
+      t.count = Math.max(0, parseInt(t.count, 10) || 0);
     });
     return s;
   }
@@ -78,6 +88,10 @@
     catch (e) { toast('Could not save. Your browser may be blocking storage.'); }
   }
   var state = load();
+
+  // What a task has earned: hourly = time × rate; per-task = tasks done × pay per task.
+  function taskEarn(t, ms) { return t.mode === 'task' ? t.count * t.perTask : earn(ms, t.rate); }
+  function effHourly(t, ms) { return ms >= MIN && t.count > 0 ? taskEarn(t, ms) / (ms / HOUR) : null; }
 
   function elapsed(t, now) { return Math.max(0, t.baseMs + (t.startedAt ? (now || Date.now()) - t.startedAt : 0)); }
   function setElapsed(t, ms) {
@@ -100,8 +114,12 @@
     var rows = [];
     state.tasks.forEach(function (t) {
       stopTask(t);
-      if (t.baseMs > 0) rows.push({ name: t.name || 'Untitled', rate: t.rate, ms: t.baseMs, earned: earn(t.baseMs, t.rate) });
-      t.baseMs = 0;
+      if (t.baseMs > 0 || (t.mode === 'task' && t.count > 0)) {
+        rows.push(t.mode === 'task'
+          ? { name: t.name || 'Untitled', mode: 'task', perTask: t.perTask, count: t.count, ms: t.baseMs, earned: taskEarn(t, t.baseMs) }
+          : { name: t.name || 'Untitled', rate: t.rate, ms: t.baseMs, earned: earn(t.baseMs, t.rate) });
+      }
+      t.baseMs = 0; t.count = 0;
     });
     if (rows.length) state.history[state.dayKey] = (state.history[state.dayKey] || []).concat(rows);
     var oldKey = state.dayKey;
@@ -125,7 +143,7 @@
   var tasksEl = $('tasks');
 
   function taskHtml(t) {
-    var run = !!t.startedAt;
+    var run = !!t.startedAt, per = t.mode === 'task';
     return '<article class="task' + (run ? ' running' : '') + '" data-id="' + t.id + '">' +
       '<div class="task-head">' +
         '<input class="task-name" value="' + esc(t.name) + '" placeholder="Name this task" maxlength="60" aria-label="Task name">' +
@@ -139,8 +157,17 @@
           return '<button data-act="adj" data-min="' + d + '" aria-label="' + (d[0] === '+' ? 'Add ' : 'Remove ') + d.slice(1) + ' minutes">' + d.replace('-', '&minus;') + 'm</button>';
         }).join('') +
       '</div>' +
+      (per
+        ? '<div class="counter">' +
+            '<button data-act="cnt" data-d="-1" aria-label="Remove one finished task">&minus;1</button>' +
+            '<label class="cnt-label"><input type="number" class="task-count" min="0" step="1" inputmode="numeric" value="' + t.count + '" aria-label="Tasks finished"> tasks done</label>' +
+            '<button data-act="cnt" data-d="1" class="cnt-add" aria-label="Add one finished task">+1 task</button>' +
+          '</div>' +
+          '<div class="eff" aria-live="off"></div>'
+        : '') +
       '<div class="task-foot">' +
-        '<label class="rate">' + esc(cur()) + '<input type="number" class="task-rate" min="0" step="0.01" inputmode="decimal" value="' + t.rate + '" aria-label="Hourly rate">/hr</label>' +
+        '<label class="rate">' + esc(cur()) + '<input type="number" class="task-rate" min="0" step="0.01" inputmode="decimal" value="' + (per ? t.perTask : t.rate) + '" aria-label="' + (per ? 'Pay per task' : 'Hourly rate') + '">' +
+          '<select class="task-mode" aria-label="Pay type"><option value="hourly"' + (per ? '' : ' selected') + '>/hr</option><option value="task"' + (per ? ' selected' : '') + '>/task</option></select></label>' +
         '<button class="go" data-act="toggle">' + (run ? 'Pause' : 'Start') + '</button>' +
       '</div>' +
     '</article>';
@@ -160,7 +187,7 @@
   function tick() {
     var now = Date.now(), totalMs = 0, totalEarn = 0;
     state.tasks.forEach(function (t) {
-      var ms = elapsed(t, now), e = earn(ms, t.rate);
+      var ms = elapsed(t, now), e = taskEarn(t, ms);
       totalMs += ms; totalEarn += e;
       var card = tasksEl.querySelector('[data-id="' + t.id + '"]');
       if (!card) return;
@@ -168,6 +195,13 @@
       card.querySelector('.m-sub').textContent = subCents(e);
       var tb = card.querySelector('.time');
       if (tb) tb.textContent = fmtTime(ms);
+      var eff = card.querySelector('.eff');
+      if (eff) {
+        var h = effHourly(t, ms);
+        eff.innerHTML = h == null
+          ? 'Start the timer and tap <b>+1 task</b> after each one to see your hourly rate.'
+          : '&asymp; <b>' + money(h) + '/hr</b> effective · ' + fmtPer(ms / t.count) + ' per task';
+      }
     });
     $('todayEarn').textContent = money(totalEarn);
     $('todayTime').textContent = fmtTime(totalMs);
@@ -194,7 +228,7 @@
   function dayTotals(k) {
     var ms = 0, e = 0;
     (state.history[k] || []).forEach(function (r) { ms += r.ms; e += r.earned != null ? r.earned : earn(r.ms, r.rate); });
-    if (k === state.dayKey) state.tasks.forEach(function (t) { var m = elapsed(t); ms += m; e += earn(m, t.rate); });
+    if (k === state.dayKey) state.tasks.forEach(function (t) { var m = elapsed(t); ms += m; e += taskEarn(t, m); });
     return { ms: ms, earn: e };
   }
   function renderWeek() {
@@ -219,7 +253,7 @@
         '<span class="wday">' + niceDate(x.k, { weekday: 'short', day: 'numeric' }) + '</span>' +
         '<span class="wbar"><i style="width:' + (x.tot.earn > 0 ? pct : 0) + '%"></i></span>' +
         '<span class="wtime">' + (x.tot.ms ? fmtShort(x.tot.ms) : '–') + '</span>' +
-        '<span class="wearn">' + (x.tot.ms ? money(x.tot.earn) : '') + '</span></div>';
+        '<span class="wearn">' + (x.tot.ms || x.tot.earn ? money(x.tot.earn) : '') + '</span></div>';
     }).join('');
   }
 
@@ -267,13 +301,15 @@
     if (act === 'toggle') { task.startedAt ? stopTask(task) : startTask(task); }
     else if (act === 'adj') { setElapsed(task, elapsed(task) + parseInt(b.getAttribute('data-min'), 10) * MIN); }
     else if (act === 'edit') { openTimeEditor(card, task); return; }
+    else if (act === 'cnt') { task.count = Math.max(0, task.count + parseInt(b.getAttribute('data-d'), 10)); }
     else if (act === 'reset') {
-      if (elapsed(task) > 0 && !confirm('Reset "' + (task.name || 'this task') + '" to 0:00:00?')) return;
-      stopTask(task); task.baseMs = 0;
+      if ((elapsed(task) > 0 || task.count > 0) &&
+          !confirm('Reset "' + (task.name || 'this task') + '" to 0:00:00' + (task.mode === 'task' ? ' and 0 tasks' : '') + '?')) return;
+      stopTask(task); task.baseMs = 0; task.count = 0;
     }
     else if (act === 'delete') {
       var ms = elapsed(task);
-      if (ms > 0 && !confirm('Delete "' + (task.name || 'this task') + '"? Its ' + fmtTime(ms) + ' (' + money(earn(ms, task.rate)) + ') today will be lost.')) return;
+      if ((ms > 0 || task.count > 0) && !confirm('Delete "' + (task.name || 'this task') + '"? Its ' + fmtTime(ms) + ' (' + money(taskEarn(task, ms)) + ') today will be lost.')) return;
       state.tasks = state.tasks.filter(function (x) { return x !== task; });
     }
     save(); renderTasks(); renderWeek();
@@ -282,13 +318,25 @@
   tasksEl.addEventListener('input', function (e) {
     var card = e.target.closest('.task'), task = card && findTask(card.getAttribute('data-id'));
     if (!task) return;
-    if (e.target.classList.contains('task-name')) task.name = e.target.value;
-    else if (e.target.classList.contains('task-rate')) task.rate = Math.max(0, parseFloat(e.target.value) || 0);
+    var cl = e.target.classList, v = Math.max(0, parseFloat(e.target.value) || 0);
+    if (cl.contains('task-name')) task.name = e.target.value;
+    else if (cl.contains('task-rate')) { if (task.mode === 'task') task.perTask = v; else task.rate = v; }
+    else if (cl.contains('task-count')) task.count = Math.floor(v);
+    else return;
     save(); tick(); renderWeek();
   });
 
+  tasksEl.addEventListener('change', function (e) {
+    if (!e.target.classList.contains('task-mode')) return;
+    var card = e.target.closest('.task'), task = card && findTask(card.getAttribute('data-id'));
+    if (!task) return;
+    task.mode = e.target.value === 'task' ? 'task' : 'hourly';
+    save(); renderTasks(); renderWeek();
+    if (task.mode === 'task') toast('Pay per task: tap +1 task after each one and watch your effective hourly rate.');
+  });
+
   $('newDay').addEventListener('click', function () {
-    var has = state.tasks.some(function (t) { return elapsed(t) > 0; });
+    var has = state.tasks.some(function (t) { return elapsed(t) > 0 || t.count > 0; });
     if (!confirm(has
       ? 'Start a new day?\n\nAll timers stop, today\'s totals are saved to your weekly history, and every timer goes back to zero. Your task names and rates stay.'
       : 'Start a new day? All timers will be set to zero.')) return;
@@ -344,17 +392,23 @@
     return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
   function exportCsv() {
-    var rows = [['Date', 'Task', 'Hourly rate', 'Time (h:mm:ss)', 'Hours', 'Earnings']];
+    var rows = [['Date', 'Task', 'Pay type', 'Rate', 'Tasks done', 'Time (h:mm:ss)', 'Hours', 'Earnings', 'Effective hourly']];
     var all = {};
     Object.keys(state.history).forEach(function (k) { all[k] = state.history[k].slice(); });
     state.tasks.forEach(function (t) {
       var ms = elapsed(t);
-      if (ms > 0) (all[state.dayKey] = all[state.dayKey] || []).push({ name: t.name || 'Untitled', rate: t.rate, ms: ms, earned: earn(ms, t.rate) });
+      if (ms > 0 || (t.mode === 'task' && t.count > 0)) {
+        (all[state.dayKey] = all[state.dayKey] || []).push(t.mode === 'task'
+          ? { name: t.name || 'Untitled', mode: 'task', perTask: t.perTask, count: t.count, ms: ms, earned: taskEarn(t, ms) }
+          : { name: t.name || 'Untitled', rate: t.rate, ms: ms, earned: earn(ms, t.rate) });
+      }
     });
     Object.keys(all).sort().forEach(function (k) {
       all[k].forEach(function (r) {
+        var per = r.mode === 'task';
         var e = r.earned != null ? r.earned : earn(r.ms, r.rate);
-        rows.push([k, r.name, (+r.rate).toFixed(2), fmtTime(r.ms), (r.ms / HOUR).toFixed(4), e.toFixed(2)]);
+        rows.push([k, r.name, per ? 'Per task' : 'Hourly', (+(per ? r.perTask : r.rate)).toFixed(2), per ? r.count : '',
+          fmtTime(r.ms), (r.ms / HOUR).toFixed(4), e.toFixed(2), r.ms >= MIN ? (e / (r.ms / HOUR)).toFixed(2) : '']);
       });
     });
     if (rows.length === 1) { toast('Nothing to export yet. Start a timer first.'); return; }

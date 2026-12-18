@@ -24,6 +24,7 @@ window.SITE_CONFIG = {
   // Defaults for brand-new visitors (they can change both on the page).
   defaultRate: 20,
   defaultCurrency: "$",
+  defaultPerTask: 2,   // starting pay when someone switches a timer to "/task"
 
   // ---------------------------------------------------------------
   //  "Find AI trainer work" section.
