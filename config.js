@@ -15,7 +15,11 @@ window.SITE_CONFIG = {
   goatcounterCode: "",
 
   // Where the "Contact" links on the About / Privacy pages point.
-  contactUrl: "",
+  contactUrl: "https://github.com/ticktally/ticktally.github.io/issues",
+
+  // Your Ko-fi (or Buy Me a Coffee) page, e.g. "https://ko-fi.com/ticktally".
+  // Leave "" and the "buy me a coffee" part of the thank-you card is hidden.
+  tipUrl: "",
 
   // Defaults for brand-new visitors (they can change both on the page).
   defaultRate: 20,
@@ -28,14 +32,39 @@ window.SITE_CONFIG = {
   //  the whole section.
   // ---------------------------------------------------------------
   referralDisclosure:
-    "Some of these are referral links: if you sign up through one, I may earn a bonus at no cost to you. I only list platforms I know pay real people for real work.",
+    "Full transparency: these are my referral links. If you sign up through one, I may get a bonus. It costs you nothing and helps keep TickTally free.",
 
+  // Order = order on the page. Most beginner-friendly first.
   referralLinks: [
     {
-      name: "Example Platform",
-      url: "https://example.com/?ref=REPLACE_ME",
-      description: "Replace this entry with your own referral link.",
-      pay: "$20–40/hr"
+      name: "DataAnnotation",
+      url: "https://app.dataannotation.tech/referrals/join?token=A1x3M7xb_uYJdYA49nEm5vMwYMqfkIv0oNHd-WXH3t0",
+      description: "Flexible remote work writing, rating and fact-checking AI chatbot responses. Starts with a free assessment.",
+      pay: ""
+    },
+    {
+      name: "Handshake AI",
+      url: "https://joinhandshake.com/move-program/referral?referralCode=DC61D0&utm_source=referral",
+      description: "Paid AI training projects for students, recent grads and subject-matter experts.",
+      pay: ""
+    },
+    {
+      name: "micro1",
+      url: "https://refer.micro1.ai/referral/jobs?referralCode=92726915-c2b3-44c5-9409-d3b1a5ead0ce&utm_source=referral&utm_medium=share&utm_campaign=job_referral",
+      description: "Remote AI training and expert roles. Apply with a short AI-led interview.",
+      pay: ""
+    },
+    {
+      name: "Mercor",
+      url: "https://t.mercor.com/k66qX",
+      description: "Contract AI training work for professionals and domain experts, matched to your background.",
+      pay: ""
+    },
+    {
+      name: "ixo talent",
+      url: "https://ixotalent.com/apply?ref=7ZDh9qhmT8",
+      description: "Remote AI training opportunities. One application to get started.",
+      pay: ""
     }
   ]
 };

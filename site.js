@@ -52,6 +52,18 @@
     document.head.appendChild(s);
   }
 
+  // ---- Thank-you card: tip link only if configured ----
+  var tipPart = document.getElementById('tipPart');
+  if (tipPart) {
+    if (C.tipUrl) {
+      var tl = document.getElementById('tipLink');
+      tl.href = C.tipUrl;
+      tl.addEventListener('click', function () { window.track('tip-click', 'Tip link click'); });
+    } else {
+      tipPart.hidden = true;
+    }
+  }
+
   // ---- "Find AI trainer work" list ----
   var box = document.getElementById('referrals');
   if (box) {
