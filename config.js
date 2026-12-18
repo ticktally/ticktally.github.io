@@ -12,7 +12,7 @@ window.SITE_CONFIG = {
 
   // GoatCounter analytics. Put just your site code here, e.g. "ticktally"
   // for https://ticktally.goatcounter.com. Leave "" to turn analytics off.
-  goatcounterCode: "",
+  goatcounterCode: "ticktally",
 
   // Where the "Contact" links on the About / Privacy pages point.
   contactUrl: "https://github.com/ticktally/ticktally.github.io/issues",
