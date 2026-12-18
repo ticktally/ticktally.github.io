@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TickTally — Free cash clock for AI trainers &amp; paid online tasks</title>
+  <meta name="description" content="Free, no-login cash clock. Run several task timers at once, each with its own hourly rate, watch your earnings tick up live, and fix the time with +/- buttons or by typing it in.">
+  <meta property="og:title" content="TickTally — a free cash clock for paid online tasks">
+  <meta property="og:description" content="Multiple timers, live earnings, editable time. No account needed.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f9d58">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>try{var t=localStorage.getItem('cashclock.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28"><span data-site-name>TickTally</span></a>
+    <nav>
+      <a href="#work">Find work</a>
+      <a href="about.html">About</a>
+      <button id="themeToggle" class="icon-btn theme-btn" aria-label="Toggle dark mode"><span class="sun">&#9728;</span><span class="moon">&#9790;</span></button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="summary" aria-label="Today's totals">
+      <div class="summary-label"><span id="todayLabel">Today</span> · <span id="runningNote" class="run-note">All paused</span></div>
+      <div id="todayEarn" class="summary-earn">$0.00</div>
+      <div class="summary-meta"><span id="todayTime">00:00:00</span> <span id="todayAvg" class="muted"></span></div>
+      <div class="toolbar">
+        <button id="exportCsv" class="btn">Export CSV</button>
+        <button id="newDay" class="btn">New day</button>
+      </div>
+    </section>
+
+    <div id="staleBanner" class="banner" hidden>
+      These timers started on <strong id="staleDay"></strong>. When you're done, press
+      <button id="staleNewDay" class="link-btn">New day</button> to save them to history and start fresh.
+    </div>
+
+    <section aria-label="Task timers">
+      <div id="tasks" class="tasks"></div>
+      <p class="hint">Tip: click any time to type an exact value, like <code>1:30:00</code>, <code>90</code> (minutes) or <code>1h 15m</code>. Pay updates instantly.</p>
+    </section>
+
+    <section class="panel week" aria-labelledby="weekLabel">
+      <div class="panel-head">
+        <button id="weekPrev" class="icon-btn" aria-label="Previous week">&#8249;</button>
+        <h2 id="weekLabel">This week</h2>
+        <button id="weekNext" class="icon-btn" aria-label="Next week">&#8250;</button>
+        <span id="weekTotal" class="week-total"></span>
+      </div>
+      <div id="weekRows" class="wrows"></div>
+    </section>
+
+    <section class="panel settings" aria-label="Settings and data">
+      <h2>Settings &amp; your data</h2>
+      <div class="settings-grid">
+        <label>Currency
+          <select id="currency">
+            <option value="$">$ Dollar</option>
+            <option value="€">€ Euro</option>
+            <option value="£">£ Pound</option>
+            <option value="₹">₹ Rupee</option>
+            <option value="₱">₱ Peso</option>
+            <option value="₦">₦ Naira</option>
+            <option value="R$">R$ Real</option>
+            <option value="¥">¥ Yen / Yuan</option>
+            <option value="₩">₩ Won</option>
+            <option value="CHF ">CHF</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="single"> Only one timer runs at a time</label>
+      </div>
+      <p class="muted small">Everything is saved only in this browser on this device. Nothing is sent to a server. Use a backup to move your data to another device.</p>
+      <div class="toolbar left">
+        <button id="backup" class="btn">Download backup</button>
+        <label class="btn file-btn">Restore backup<input type="file" id="restoreFile" accept="application/json,.json"></label>
+        <button id="wipe" class="btn danger">Delete all data</button>
+      </div>
+    </section>
+
+    <section id="work" class="panel work">
+      <h2>Find AI trainer work</h2>
+      <p class="muted">Platforms that pay people to train, test and rate AI models, often remote and flexible.</p>
+      <div id="referrals" class="refs"></div>
+      <p id="refDisclosure" class="muted small"></p>
+    </section>
+
+    <section class="panel prose">
+      <h2>How it works</h2>
+      <p>Add a timer for each task you're paid for and give it a name and an hourly rate. Press <strong>Start</strong> and the cash clock counts up your earnings every second. You can run several timers at once, or switch on "one timer at a time" so starting one pauses the others.</p>
+      <p>Forgot to start the clock? Use the <strong>+1m / +5m / +15m</strong> buttons, or click the time and type the right value. Left it running over lunch? Take time off with <strong>&minus;1m / &minus;5m / &minus;15m</strong>. The earnings follow automatically. This works before, during and after a session.</p>
+      <p>Timers keep counting even if you reload the page or close the tab, because the start time is saved, not a running counter. At the end of the day press <strong>New day</strong> to save your totals to the weekly history, or just come back tomorrow and it happens on its own.</p>
+      <h3>No account, no tracking of your work</h3>
+      <p>There's nothing to sign up for. Your task names, rates and times never leave your browser. Read the <a href="privacy.html">privacy policy</a> for details.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>&copy; <span data-year></span> <span data-site-name>TickTally</span></span>
+    <a href="about.html">About</a>
+    <a href="privacy.html">Privacy</a>
+    <a data-contact href="#">Contact</a>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="site.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

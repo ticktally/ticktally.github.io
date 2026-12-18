@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — TickTally</title>
+  <meta name="description" content="Why TickTally exists: a free, no-login cash clock with multiple editable timers for AI trainers and anyone paid by the hour for online tasks.">
+  <meta name="theme-color" content="#0f9d58">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script>try{var t=localStorage.getItem('cashclock.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="28" height="28"><span data-site-name>TickTally</span></a>
+    <nav>
+      <a href="./">Timer</a>
+      <a href="privacy.html">Privacy</a>
+      <button id="themeToggle" class="icon-btn theme-btn" aria-label="Toggle dark mode"><span class="sun">&#9728;</span><span class="moon">&#9790;</span></button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <article class="panel prose">
+      <h1>About <span data-site-name>TickTally</span></h1>
+      <p class="muted" data-tagline>A free cash clock for paid online tasks</p>
+
+      <h2>Why this exists</h2>
+      <p>If you do AI training, data annotation, rating, transcription, tutoring or any other hourly online work, you probably track your time across several projects with different pay rates. Most cash-clock and stopwatch sites give you one timer, won't let you fix a mistake, or make you create an account before you can start.</p>
+      <p><span data-site-name>TickTally</span> was built to fix exactly that. It's a simple page that:</p>
+      <ul>
+        <li><strong>Runs several timers at once</strong>, each with its own name and hourly rate.</li>
+        <li><strong>Lets you edit the time</strong> whenever you need to: before you start, in the middle of a session, or after you finish. Add or remove 1, 5 or 15 minutes with a tap, or type the exact time. Earnings recalculate instantly.</li>
+        <li><strong>Needs no account.</strong> Open the page and go. Your data is saved in your own browser.</li>
+        <li><strong>Survives reloads.</strong> Close the tab or restart your browser and running timers will still show the correct time when you come back.</li>
+        <li><strong>Keeps a weekly history</strong> and exports everything to a CSV file you can open in Excel or Google Sheets.</li>
+      </ul>
+
+      <h2>Is it really free?</h2>
+      <p>Yes. The site is static, so it costs almost nothing to run. The "Find AI trainer work" section contains some referral links, and the site may show ads in the future. Those help keep it free. Neither of them can see your timers.</p>
+
+      <h2>Tips</h2>
+      <ul>
+        <li>Your data lives in one browser on one device. Use <em>Download backup</em> on the main page to copy it to another device, and <em>Restore backup</em> there.</li>
+        <li>Clearing your browser's site data, or using a private/incognito window, will erase your timers.</li>
+        <li>Always follow your platform's own time-reporting rules. This page is a personal tracking tool, not an official timesheet.</li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>Found a bug or have an idea? <a data-contact href="#">Get in touch</a>.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <span>&copy; <span data-year></span> <span data-site-name>TickTally</span></span>
+    <a href="./">Timer</a>
+    <a href="privacy.html">Privacy</a>
+    <a data-contact href="#">Contact</a>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>
