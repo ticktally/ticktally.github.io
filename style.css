@@ -224,17 +224,7 @@ button.time:hover { border-color: var(--line); background: var(--chip); }
 .week-total { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }
 .week-total strong { color: var(--money); font-size: 1.1rem; }
 
-.wrows { display: grid; gap: 4px; }
-.wrow {
-  display: grid; grid-template-columns: 5.5em 1fr 5.5em 6.5em; align-items: center; gap: 12px;
-  padding: 6px 8px; border-radius: 8px; font-variant-numeric: tabular-nums;
-}
-.wrow.today { background: var(--chip); font-weight: 700; }
-.wrow.future { opacity: .45; }
-.wday { color: var(--muted); }
-.wrow.today .wday { color: var(--text); }
 .wbar { height: 10px; background: var(--chip); border-radius: 99px; overflow: hidden; }
-.wrow.today .wbar { background: var(--bg); }
 .wbar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s; }
 .wtime { text-align: right; color: var(--muted); }
 .wearn { text-align: right; color: var(--money); font-weight: 700; }
@@ -302,7 +292,6 @@ button.time:hover { border-color: var(--line); background: var(--chip); }
   .wrap { padding: 0 12px; }
   .tasks { grid-template-columns: 1fr; }
   .panel { padding: 16px 14px; }
-  .wrow { grid-template-columns: 4.6em 1fr 4.6em 5.2em; gap: 8px; font-size: .92rem; padding: 6px 4px; }
   .fold > summary { padding: 13px 14px; }
   .fold-body { padding: 2px 12px 14px; }
   .fold-hint { display: none; }
@@ -322,7 +311,7 @@ button.time:hover { border-color: var(--line); background: var(--chip); }
 .carry { text-align: center; font-size: .82rem; color: var(--muted); }
 .carry:empty { display: none; }
 .plats { display: grid; gap: 2px; margin: 4px 0 0; }
-.fold .wrow, .plat { grid-template-columns: 7em minmax(0, 1fr) 5.5em 6.5em; }
+.plat { grid-template-columns: 7em minmax(0, 1fr) 5.5em 6.5em; }
 .plat {
   display: grid; gap: 12px; align-items: center; width: 100%; text-align: left; cursor: pointer;
   border: 0; border-radius: 8px; background: transparent; padding: 6px 8px; font-variant-numeric: tabular-nums;
@@ -340,7 +329,16 @@ button.time:hover { border-color: var(--line); background: var(--chip); }
 .plat-set { flex: 1 1 320px; }
 .plat-set input { flex: 1; min-width: 0; background: var(--chip); border: 0; border-radius: 8px; padding: 8px 10px; }
 @media (max-width: 560px) {
-  .fold .wrow, .plat { grid-template-columns: 5.6em minmax(0, 1fr) 4.4em 5.6em; }
+  .plat { grid-template-columns: 5.6em minmax(0, 1fr) 4.4em 5.6em; }
   .plat { gap: 8px; font-size: .92rem; padding: 6px 4px; }
   .plat-total .wearn { font-size: 1rem; }
 }
+
+/* ---------- completed tasks ---------- */
+.done-btn { width: 100%; }
+.srow { flex-wrap: wrap; }
+.s-main { flex: 1 1 200px; }
+.s-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.done-date { background: var(--chip); color: var(--text); border: 0; border-radius: 8px; padding: 8px 10px; margin-left: 4px; }
+.done-fold { margin-top: 18px; }
+.done-fold > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }

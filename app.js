@@ -65,6 +65,7 @@
       mode: 'hourly', perTask: C.defaultPerTask || 2, log: {}, startedAt: null
     };
   }
+  function isDay(v) { return /^2\d{3}-\d\d-\d\d$/.test(v || ''); }
   function cleanPlatforms(list) {
     var seen = {};
     return list.map(function (p) { return String(p).trim().slice(0, 24); }).filter(function (p) {
@@ -89,6 +90,7 @@
       if (!Array.isArray(s.history[k])) { delete s.history[k]; return; }
       s.history[k].forEach(function (r) {
         r.sid = r.sid || uid(); r.platform = String(r.platform || ''); r.ms = +r.ms || 0;
+        if (!isDay(r.done)) { delete r.done; delete r.on; } else if (!isDay(r.on)) r.on = k;
       });
     });
     s.tasks.forEach(function (t) {
@@ -186,12 +188,31 @@
     });
   }
   // Save a timer's work to history and set it back to zero (name, platform and rate are kept).
+  // Returns the id of the saved entry, or null if there was nothing to save.
   function archiveTask(t) {
     stopTask(t);
-    var rows = logRows(t, t.log, uid());
+    var sid = uid(), rows = logRows(t, t.log, sid);
     rows.forEach(function (x) { (state.history[x.day] = state.history[x.day] || []).push(x.row); });
     t.log = {};
-    return rows.length > 0;
+    return rows.length ? sid : null;
+  }
+  // Mark a saved entry completed on a date. Work can't come after completion, so any later
+  // days count on the completion date. r.on remembers the real day, so this can be undone.
+  function setDone(sid, date) {
+    var rows = [];
+    Object.keys(state.history).forEach(function (k) {
+      state.history[k] = state.history[k].filter(function (r) {
+        if (r.sid !== sid) return true;
+        r.on = r.on || k; r.done = date;
+        rows.push(r);
+        return false;
+      });
+      if (!state.history[k].length) delete state.history[k];
+    });
+    rows.forEach(function (r) {
+      var k = r.on > date ? date : r.on;
+      (state.history[k] = state.history[k] || []).push(r);
+    });
   }
   // Put a saved timer back on the page so it can be continued or corrected.
   function reopen(sid) {
@@ -200,7 +221,8 @@
       state.history[k] = state.history[k].filter(function (r) {
         if (r.sid !== sid) return true;
         src = r;
-        log[k] = { ms: r.ms, count: r.count || 0 };
+        log[k] = log[k] || { ms: 0, count: 0 };
+        log[k].ms += r.ms; log[k].count += r.count || 0;
         return false;
       });
       if (!state.history[k].length) delete state.history[k];
@@ -262,6 +284,7 @@
           '<select class="task-mode" aria-label="Pay type"><option value="hourly"' + (per ? '' : ' selected') + '>/hr</option><option value="task"' + (per ? ' selected' : '') + '>/task</option></select></label>' +
         '<button class="go" data-act="toggle">' + (run ? 'Pause' : 'Start') + '</button>' +
       '</div>' +
+      '<button class="btn done-btn" data-act="complete">&#10003; Complete</button>' +
     '</article>';
   }
 
@@ -327,12 +350,11 @@
     var w = { start: start, days: [], plats: new Map(), ms: 0, earn: 0 };
     function add(day, p, ms, e) {
       if (!w.plats.has(p)) w.plats.set(p, { ms: 0, earn: 0 });
-      if (!day.plats.has(p)) day.plats.set(p, { ms: 0, earn: 0 });
-      [w, w.plats.get(p), day, day.plats.get(p)].forEach(function (x) { x.ms += ms; x.earn += e; });
+      [w, w.plats.get(p), day].forEach(function (x) { x.ms += ms; x.earn += e; });
     }
     for (var i = 0; i < 7; i++) {
       var d = new Date(start); d.setDate(start.getDate() + i);
-      var day = { k: dayKey(d), plats: new Map(), ms: 0, earn: 0 };
+      var day = { k: dayKey(d), ms: 0, earn: 0 };
       (state.history[day.k] || []).forEach(function (r) { add(day, r.platform, r.ms, rowEarn(r)); });
       state.tasks.forEach(function (t, n) {
         var c = logs[n][day.k];
@@ -342,10 +364,9 @@
     }
     return w;
   }
-  function filtered(x) { return platFilter === null ? x : (x.plats.get(platFilter) || { ms: 0, earn: 0 }); }
 
   // The week's total bar, then a bar per platform (its share of the week). Tapping one
-  // filters the days below. Rebuilt only when the list of platforms changes, so a live
+  // filters the timers below. Rebuilt only when the list of platforms changes, so a live
   // update never swallows a click.
   function renderPlats(w) {
     var el = $('weekPlats'), order = state.settings.platforms, keys = order.slice();
@@ -379,54 +400,82 @@
   });
 
   function renderWeek() {
-    var w = weekData(weekOffset), today = dayKey();
+    var w = weekData(weekOffset);
     renderPlats(w);
-    var max = w.days.reduce(function (m, x) { return Math.max(m, filtered(x).earn); }, 0);
     var end = new Date(w.start); end.setDate(w.start.getDate() + 6);
     var range = w.start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' – ' + end.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     $('weekLabel').textContent = (weekOffset === 0 ? 'This week' : weekOffset === -1 ? 'Last week' : 'Week of ' + range);
-    $('daysTitle').textContent = 'Day by day' + (platFilter === null ? '' : ' · ' + platName(platFilter));
     $('weekRange').textContent = range;
     $('weekNext').disabled = weekOffset >= 0;
     $('weekTotal').innerHTML = '<strong>' + money(w.earn) + '</strong> · ' + fmtShort(w.ms);
-    $('weekRows').innerHTML = w.days.map(function (x) {
-      var v = filtered(x), pct = max > 0 && v.earn > 0 ? Math.max(2, v.earn / max * 100) : 0;
-      return '<div class="wrow' + (x.k === today ? ' today' : '') + (x.k > today ? ' future' : '') + '">' +
-        '<span class="wday">' + niceDate(x.k, { weekday: 'short', day: 'numeric' }) + '</span>' +
-        '<span class="wbar"><i style="width:' + pct + '%"></i></span>' +
-        '<span class="wtime">' + (v.ms ? fmtShort(v.ms) : '–') + '</span>' +
-        '<span class="wearn">' + (v.ms || v.earn ? money(v.earn) : '') + '</span></div>';
-    }).join('');
     renderSaved(w);
   }
 
-  // Timers that were saved & reset (or deleted) in the week on show, each with a Reopen button.
+  function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
+  function editingDate() { var a = document.activeElement; return !!(a && a.classList.contains('done-date')); }
+
+  // Two lists for the week on show: timers saved with the reset button (by day worked), and
+  // completed tasks (by completion date, with the whole task's time and pay).
   function renderSaved(w) {
-    var order = [], by = {};
-    w.days.forEach(function (d) {
-      (state.history[d.k] || []).forEach(function (r) {
+    if (editingDate()) return; // don't pull the date field out from under someone typing
+    var by = {}, saved = [], done = [], a = w.days[0].k, z = w.days[6].k;
+    Object.keys(state.history).sort().forEach(function (k) {
+      state.history[k].forEach(function (r) {
         if (platFilter !== null && r.platform !== platFilter) return;
-        if (!by[r.sid]) { by[r.sid] = { r: r, first: d.k, last: d.k, ms: 0, earn: 0 }; order.push(r.sid); }
-        var g = by[r.sid]; g.last = d.k; g.ms += r.ms; g.earn += rowEarn(r);
+        var at = r.done || k;
+        if (at < a || at > z) return;
+        if (!by[r.sid]) { by[r.sid] = { sid: r.sid, r: r, first: k, last: k, ms: 0, earn: 0 }; (r.done ? done : saved).push(by[r.sid]); }
+        var g = by[r.sid]; g.last = k; g.ms += r.ms; g.earn += rowEarn(r);
       });
     });
-    var html = order.reverse().map(function (sid) {
-      var g = by[sid];
-      return '<div class="srow"><span class="s-main"><strong>' + esc(g.r.name) + '</strong><span class="muted small">' +
-        (g.r.platform ? esc(g.r.platform) + ' · ' : '') + niceDate(g.first) + (g.last !== g.first ? ' – ' + niceDate(g.last) : '') +
-        ' · ' + fmtShort(g.ms) + ' · ' + money(g.earn) + '</span></span>' +
-        '<button class="btn" data-sid="' + esc(sid) + '" aria-label="Reopen ' + esc(g.r.name) + '">Reopen</button></div>';
-    }).join('');
-    $('savedBox').hidden = !html;
-    if ($('savedRows')._html !== html) { $('savedRows')._html = html; $('savedRows').innerHTML = html; }
+    function row(g) {
+      var name = esc(g.r.name), sid = esc(g.sid);
+      return '<div class="srow" data-sid="' + sid + '"><span class="s-main"><strong>' + name + '</strong><span class="muted small">' +
+        (g.r.platform ? esc(g.r.platform) + ' · ' : '') +
+        (g.r.done ? '' : niceDate(g.first) + (g.last !== g.first ? ' – ' + niceDate(g.last) : '') + ' · ') +
+        fmtShort(g.ms) + ' · ' + money(g.earn) + '</span></span><span class="s-acts">' +
+        (g.r.done
+          ? '<label class="small muted">Completed <input type="date" class="done-date" min="2000-01-01" max="' + dayKey() + '" value="' + g.r.done + '" aria-label="Completion date for ' + name + '"></label>'
+          : '<button class="btn" data-sact="complete" aria-label="Complete ' + name + '">&#10003; Complete</button>') +
+        '<button class="btn" data-sact="reopen" aria-label="Reopen ' + name + '">Reopen</button></span></div>';
+    }
+    var suffix = platFilter === null ? '' : ' · ' + platName(platFilter);
+    done.sort(function (x, y) { return x.r.done < y.r.done ? 1 : x.r.done > y.r.done ? -1 : 0; });
+    $('savedBox').hidden = !saved.length;
+    $('savedTitle').textContent = 'Saved timers' + suffix;
+    setHtml($('savedRows'), saved.reverse().map(row).join(''));
+    $('doneFold').hidden = !done.length;
+    $('doneTitle').textContent = 'Completed (' + done.length + ')' + suffix;
+    setHtml($('doneRows'), done.map(row).join(''));
   }
-  $('savedRows').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-sid]'), t = b && reopen(b.getAttribute('data-sid'));
-    if (!t) return;
-    save(); renderTasks(); renderWeek();
-    tasksEl.querySelector('[data-id="' + t.id + '"]').scrollIntoView({ block: 'center' });
-    toast('Reopened. Press Start to pick up where you left off.');
+  var DONE_MSG = 'Completed. To change the date, open "This week", then "Completed".';
+  ['savedRows', 'doneRows'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sact]');
+      if (!b) return;
+      var sid = b.closest('.srow').getAttribute('data-sid');
+      if (b.getAttribute('data-sact') === 'complete') {
+        setDone(sid, dayKey());
+        save(); tick(); renderWeek(); toast(DONE_MSG);
+        return;
+      }
+      var t = reopen(sid);
+      if (!t) return;
+      save(); renderTasks(); renderWeek();
+      tasksEl.querySelector('[data-id="' + t.id + '"]').scrollIntoView({ block: 'center' });
+      toast('Reopened. Press Start to pick up where you left off.');
+    });
   });
+  $('doneRows').addEventListener('change', function (e) {
+    if (!e.target.classList.contains('done-date')) return;
+    var v = e.target.value;
+    if (!isDay(v) || v > dayKey()) return; // half-typed or in the future
+    setDone(e.target.closest('.srow').getAttribute('data-sid'), v);
+    save(); tick(); renderWeek();
+    toast('Completion date set to ' + niceDate(v) + '.');
+  });
+  // Re-sort once the date field is left. The short wait lets a click on a nearby button land first.
+  $('doneRows').addEventListener('focusout', function () { setTimeout(renderWeek, 300); });
 
   // ---------- inline time editor ----------
   function openTimeEditor(card, t) {
@@ -473,6 +522,12 @@
     else if (act === 'adj') { setTotal(task, 'ms', elapsed(task) + parseInt(b.getAttribute('data-min'), 10) * MIN); }
     else if (act === 'edit') { openTimeEditor(card, task); return; }
     else if (act === 'cnt') { setTotal(task, 'count', total(task).count + parseInt(b.getAttribute('data-d'), 10)); }
+    else if (act === 'complete') {
+      if (!hasWork(task, total(task))) { toast('Nothing tracked on this timer yet. Use × to remove it.'); return; }
+      setDone(archiveTask(task), dayKey());
+      state.tasks = state.tasks.filter(function (x) { return x !== task; });
+      toast(DONE_MSG);
+    }
     else if (act === 'reset' || act === 'delete') {
       var c = total(task), label = '"' + (task.name || 'this task') + '"';
       var sum = fmtTime(c.ms) + ' (' + money(taskEarn(task, c)) + ')';
@@ -568,7 +623,7 @@
 
   // Another tab changed the data: pick it up.
   window.addEventListener('storage', function (e) {
-    if (e.key === KEY && !document.querySelector('.time-input')) { state = load(); renderAll(); }
+    if (e.key === KEY && !document.querySelector('.time-input') && !editingDate()) { state = load(); renderAll(); }
   });
 
   // ---------- CSV ----------
@@ -578,7 +633,7 @@
     return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
   function exportCsv() {
-    var rows = [['Date', 'Platform', 'Task', 'Pay type', 'Rate', 'Tasks done', 'Time (h:mm:ss)', 'Hours', 'Earnings', 'Effective hourly']];
+    var rows = [['Date', 'Platform', 'Task', 'Pay type', 'Rate', 'Tasks done', 'Time (h:mm:ss)', 'Hours', 'Earnings', 'Effective hourly', 'Completed']];
     var all = {};
     Object.keys(state.history).forEach(function (k) { all[k] = state.history[k].slice(); });
     state.tasks.forEach(function (t) {
@@ -589,7 +644,7 @@
         var per = r.mode === 'task';
         var e = rowEarn(r);
         rows.push([k, r.platform, r.name, per ? 'Per task' : 'Hourly', (+(per ? r.perTask : r.rate)).toFixed(2), per ? r.count : '',
-          fmtTime(r.ms), (r.ms / HOUR).toFixed(4), e.toFixed(2), r.ms >= MIN ? (e / (r.ms / HOUR)).toFixed(2) : '']);
+          fmtTime(r.ms), (r.ms / HOUR).toFixed(4), e.toFixed(2), r.ms >= MIN ? (e / (r.ms / HOUR)).toFixed(2) : '', r.done || '']);
       });
     });
     if (rows.length === 1) { toast('Nothing to export yet. Start a timer first.'); return; }
@@ -616,7 +671,7 @@
   function renderAll() { renderSettings(); renderTasks(); renderWeek(); }
 
   // ---------- collapsible sections: closed by default, remember the user's choice ----------
-  ['weekFold', 'settingsFold'].forEach(function (id) {
+  ['weekFold', 'settingsFold', 'doneFold'].forEach(function (id) {
     var el = $(id), k = 'cashclock.fold.' + id;
     try { if (localStorage.getItem(k) === 'open') el.open = true; } catch (e) {}
     el.addEventListener('toggle', function () {
