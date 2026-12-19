@@ -10,7 +10,7 @@
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0f9d58">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script>try{var t=localStorage.getItem('cashclock.theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -36,11 +36,10 @@
         <p class="how-note">&#128274; No account. Everything stays in your browser, even if you close the tab.</p>
       </section>
 
-      <section class="summary" aria-label="This week's totals">
-        <div class="summary-label"><span id="sumLabel">This week</span> · <span id="runningNote" class="run-note">All paused</span></div>
+      <section class="summary" aria-label="Today's totals">
+        <div class="summary-label">Today · <span id="runningNote" class="run-note">All paused</span></div>
         <div id="sumEarn" class="summary-earn">$0.00</div>
         <div class="summary-meta"><span id="sumTime">00:00:00</span> <span id="sumAvg" class="muted"></span></div>
-        <div id="sumPlats" class="plats" role="group" aria-label="Filter by platform" hidden></div>
         <div class="toolbar">
           <button id="exportCsv" class="btn">Export CSV</button>
           <button id="resetAll" class="btn">Save &amp; reset all</button>
@@ -55,7 +54,7 @@
 
     <details class="panel fold" id="weekFold">
       <summary>
-        <span class="fold-title"><span id="weekLabel">This week, day by day</span></span>
+        <span class="fold-title"><span id="weekLabel">This week</span></span>
         <span id="weekTotal" class="week-total"></span>
       </summary>
       <div class="fold-body">
@@ -64,7 +63,8 @@
           <span id="weekRange" class="muted"></span>
           <button id="weekNext" class="icon-btn" aria-label="Next week">&#8250;</button>
         </div>
-        <div id="weekPlats" class="plats" role="group" aria-label="Filter by platform" hidden></div>
+        <div id="weekPlats" class="plats" role="group" aria-label="Week total and totals by platform"></div>
+        <h3 id="daysTitle" class="saved-title">Day by day</h3>
         <div id="weekRows" class="wrows"></div>
         <div id="savedBox" hidden>
           <h3 class="saved-title">Saved timers</h3>
@@ -142,7 +142,7 @@
       <p>Forgot to start the clock? Use the <strong>+1m / +5m / +15m</strong> buttons, or click the time and type the right value. Left it running over lunch? Take time off with <strong>&minus;1m / &minus;5m / &minus;15m</strong>. The earnings follow automatically. This works before, during and after a session.</p>
       <p>Paid per task instead of per hour? Switch a timer from <strong>/hr</strong> to <strong>/task</strong>, enter what each task pays, and tap <strong>+1 task</strong> each time you finish one. TickTally shows your <em>effective hourly rate</em> and your average time per task, so you can see whether a $3-per-task project really beats your $20/hr one.</p>
       <p>Timers keep counting even if you reload the page or close the tab, because the start time is saved, not a running counter. A timer keeps its time from one visit to the next, so you can finish a project over several days. Each day's work is still counted on the day you did it.</p>
-      <p>The big total shows the current week, Monday to Sunday. Tap a platform under it to see just that platform. When you're done with a timer, press <strong>&#8634;</strong> to save it and start from zero. Saved timers can be reopened from the weekly section.</p>
+      <p>The big total at the top shows today. Open <strong>This week</strong> for your total from Monday to Sunday and how much came from each platform. Tap a platform to see its days. When you're done with a timer, press <strong>&#8634;</strong> to save it and start from zero. Saved timers can be reopened from the weekly section.</p>
       <h3>No account, no tracking of your work</h3>
       <p>There's nothing to sign up for. Your task names, platforms, rates and times never leave your browser. Read the <a href="privacy.html">privacy policy</a> for details.</p>
     </section>
@@ -157,8 +157,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=2"></script>
-  <script src="site.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="config.js?v=3"></script>
+  <script src="site.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

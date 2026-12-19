@@ -298,16 +298,14 @@
       }
     });
 
-    var week = weekData(0, now), shown = filtered(week);
-    $('sumEarn').textContent = money(shown.earn);
-    $('sumTime').textContent = fmtTime(shown.ms);
-    $('sumAvg').textContent = shown.ms > 0 ? money(shown.earn / (shown.ms / HOUR)) + '/hr avg' : '';
-    $('sumLabel').textContent = 'This week' + filterSuffix();
-    renderPlats($('sumPlats'), week);
+    var day = weekData(0, now).days.filter(function (x) { return x.k === today; })[0];
+    $('sumEarn').textContent = money(day.earn);
+    $('sumTime').textContent = fmtTime(day.ms);
+    $('sumAvg').textContent = day.ms > 0 ? money(day.earn / (day.ms / HOUR)) + '/hr avg' : '';
     var running = state.tasks.filter(function (t) { return t.startedAt; }).length;
     $('runningNote').textContent = running ? running + ' running' : 'All paused';
     $('runningNote').classList.toggle('live', !!running);
-    document.title = running ? money(week.earn) + ' · ' + (C.siteName || BASE_TITLE) : BASE_TITLE;
+    document.title = running ? money(day.earn) + ' · ' + (C.siteName || BASE_TITLE) : BASE_TITLE;
   }
 
   // ---------- weekly totals ----------
@@ -320,7 +318,6 @@
   }
   function rowEarn(r) { return r.earned != null ? +r.earned || 0 : earn(r.ms, r.rate); }
   function platName(p) { return p || 'No platform'; }
-  function filterSuffix() { return platFilter === null ? '' : ' · ' + platName(platFilter); }
 
   // Everything worked in one Monday–Sunday week: per day, per platform and overall.
   function weekData(offset, now) {
@@ -347,50 +344,51 @@
   }
   function filtered(x) { return platFilter === null ? x : (x.plats.get(platFilter) || { ms: 0, earn: 0 }); }
 
-  // Platform rows. Tapping one filters the totals. Rebuilt only when the list of
-  // platforms changes, so a live update never swallows a click.
-  function renderPlats(el, w) {
-    var order = state.settings.platforms, keys = Array.from(w.plats.keys());
-    if (platFilter !== null && keys.indexOf(platFilter) < 0) keys.push(platFilter);
+  // The week's total bar, then a bar per platform (its share of the week). Tapping one
+  // filters the days below. Rebuilt only when the list of platforms changes, so a live
+  // update never swallows a click.
+  function renderPlats(w) {
+    var el = $('weekPlats'), order = state.settings.platforms, keys = order.slice();
+    w.plats.forEach(function (v, p) { if (keys.indexOf(p) < 0) keys.push(p); });
+    if (platFilter !== null && keys.indexOf(platFilter) < 0) platFilter = null;
     function rank(p) { var i = order.indexOf(p); return p === '' ? 1e6 : i < 0 ? 1e5 : i; }
     keys.sort(function (a, b) { return rank(a) - rank(b) || (a < b ? -1 : 1); });
-    var named = keys.some(function (p) { return p !== ''; });
-    el.hidden = !named && platFilter === null;
     var sig = JSON.stringify(keys);
     if (el._sig !== sig) {
       el._sig = sig; el._keys = [null].concat(keys);
       el.innerHTML = el._keys.map(function (p, i) {
-        return '<button class="plat" data-i="' + i + '"><span class="p-name">' + (p === null ? 'All platforms' : esc(platName(p))) +
-          '</span><span class="p-time"></span><span class="p-earn"></span></button>';
+        return '<button class="plat' + (p === null ? ' plat-total' : '') + '" data-i="' + i + '"><span class="p-name">' +
+          (p === null ? 'Week total' : esc(platName(p))) +
+          '</span><span class="wbar"><i></i></span><span class="wtime"></span><span class="wearn"></span></button>';
       }).join('');
     }
     el._keys.forEach(function (p, i) {
       var b = el.children[i], v = p === null ? w : (w.plats.get(p) || { ms: 0, earn: 0 });
       b.setAttribute('aria-pressed', String(platFilter === p));
-      b.querySelector('.p-time').textContent = fmtShort(v.ms);
-      b.querySelector('.p-earn').textContent = money(v.earn);
+      b.querySelector('i').style.width = (v.earn > 0 ? Math.max(2, v.earn / w.earn * 100) : 0) + '%';
+      b.querySelector('.wtime').textContent = v.ms ? fmtShort(v.ms) : '–';
+      b.querySelector('.wearn').textContent = money(v.earn);
     });
   }
-  ['sumPlats', 'weekPlats'].forEach(function (id) {
-    $(id).addEventListener('click', function (e) {
-      var b = e.target.closest('.plat');
-      if (!b) return;
-      var p = this._keys[+b.getAttribute('data-i')];
-      platFilter = platFilter === p ? null : p;
-      tick(); renderWeek();
-    });
+  $('weekPlats').addEventListener('click', function (e) {
+    var b = e.target.closest('.plat');
+    if (!b) return;
+    var p = this._keys[+b.getAttribute('data-i')];
+    platFilter = platFilter === p ? null : p;
+    renderWeek();
   });
 
   function renderWeek() {
-    var w = weekData(weekOffset), shown = filtered(w), today = dayKey();
+    var w = weekData(weekOffset), today = dayKey();
+    renderPlats(w);
     var max = w.days.reduce(function (m, x) { return Math.max(m, filtered(x).earn); }, 0);
     var end = new Date(w.start); end.setDate(w.start.getDate() + 6);
     var range = w.start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' – ' + end.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    $('weekLabel').textContent = (weekOffset === 0 ? 'This week' : weekOffset === -1 ? 'Last week' : 'Week of ' + range) + ', day by day' + filterSuffix();
+    $('weekLabel').textContent = (weekOffset === 0 ? 'This week' : weekOffset === -1 ? 'Last week' : 'Week of ' + range);
+    $('daysTitle').textContent = 'Day by day' + (platFilter === null ? '' : ' · ' + platName(platFilter));
     $('weekRange').textContent = range;
     $('weekNext').disabled = weekOffset >= 0;
-    $('weekTotal').innerHTML = '<strong>' + money(shown.earn) + '</strong> · ' + fmtShort(shown.ms);
-    renderPlats($('weekPlats'), w);
+    $('weekTotal').innerHTML = '<strong>' + money(w.earn) + '</strong> · ' + fmtShort(w.ms);
     $('weekRows').innerHTML = w.days.map(function (x) {
       var v = filtered(x), pct = max > 0 && v.earn > 0 ? Math.max(2, v.earn / max * 100) : 0;
       return '<div class="wrow' + (x.k === today ? ' today' : '') + (x.k > today ? ' future' : '') + '">' +
@@ -481,7 +479,7 @@
       if (hasWork(task, c) && !confirm(act === 'reset'
         ? 'Save ' + label + ' and reset it to zero?\n\n' + sum + ' stays in your weekly totals.'
         : 'Remove ' + label + ' from your timers?\n\n' + sum + ' stays in your weekly totals. To leave it out of your totals, cancel and set it to 0 first.')) return;
-      if (archiveTask(task)) toast('Saved. You can reopen it under "This week, day by day".');
+      if (archiveTask(task)) toast('Saved. You can reopen it under "This week".');
       if (act === 'delete') state.tasks = state.tasks.filter(function (x) { return x !== task; });
     }
     save(); renderTasks(); renderWeek();
@@ -630,7 +628,7 @@
   save(); // keep upgraded data
   renderAll();
   setInterval(tick, 250);
-  setInterval(function () { if (anyRunning()) renderWeek(); }, 5000);
+  setInterval(function () { if (anyRunning()) renderWeek(); }, 1000);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && !document.querySelector('.time-input') &&
         !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.task'))) {
