@@ -26,6 +26,9 @@ window.SITE_CONFIG = {
   defaultCurrency: "$",
   defaultPerTask: 2,   // starting pay when someone switches a timer to "/task"
 
+  // Platforms offered on each timer. Visitors can change their own list in Settings.
+  defaultPlatforms: ["DA", "HAI", "micro1", "Mercor"],
+
   // ---------------------------------------------------------------
   //  "Find AI trainer work" section.
   //  Add, remove or reorder entries. Each needs a name and a url;

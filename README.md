@@ -5,7 +5,8 @@ A free, no-login cash clock for AI trainers and anyone paid by the hour for onli
 - Multiple timers, each with its own name and hourly rate
 - Live earnings, ticking every second
 - Edit time any time: ±1, ±5, ±15 minutes, or click the time to type an exact value
-- Daily totals, weekly history, CSV export, JSON backup/restore
+- Weekly totals split by platform, past weeks, CSV export, JSON backup/restore
+- Timers carry over between visits until you save & reset them
 - Data stays in your browser (localStorage). Timers keep counting across reloads and closed tabs.
 - Dark mode, mobile friendly, plain HTML/CSS/JS with no build step
 

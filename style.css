@@ -313,3 +313,28 @@ button.time:hover { border-color: var(--line); background: var(--chip); }
   .how { padding: 16px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- platforms ---------- */
+.task-plat {
+  align-self: flex-start; max-width: 100%; border: 0; border-radius: 99px; background: var(--chip); color: var(--text);
+  padding: 5px 10px; font-weight: 600; font-size: .85rem; cursor: pointer;
+}
+.carry { text-align: center; font-size: .82rem; color: var(--muted); }
+.carry:empty { display: none; }
+.plats { display: grid; gap: 4px; width: 100%; max-width: 400px; margin: 14px auto 0; }
+.plat {
+  display: grid; grid-template-columns: 1fr auto 6.5em; gap: 12px; align-items: center; text-align: left; cursor: pointer;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; padding: 6px 10px;
+  font-size: .94rem; font-variant-numeric: tabular-nums;
+}
+.plat:hover { background: var(--chip); }
+.plat[aria-pressed="true"] { background: var(--chip); border-color: var(--accent); }
+.p-name { font-weight: 600; overflow-wrap: anywhere; }
+.p-time { color: var(--muted); }
+.p-earn { color: var(--money); font-weight: 700; text-align: right; }
+.fold-body .plats { margin: 0 auto 12px; }
+.saved-title { font-size: 1rem; margin: 18px 0 4px; }
+.srow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.s-main { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.plat-set { flex: 1 1 320px; }
+.plat-set input { flex: 1; min-width: 0; background: var(--chip); border: 0; border-radius: 8px; padding: 8px 10px; }
